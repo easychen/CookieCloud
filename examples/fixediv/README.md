@@ -20,6 +20,7 @@ fixediv/
 ├── java-simple/     # Java implementation (no dependencies)
 ├── go/              # Go implementation
 ├── php/             # PHP implementation
+├── dotnet/          # C# implementation (.NET 10)
 ├── test_all.sh      # Cross-language test script
 ├── README.md        # This file
 └── jNp1T2qZ6shwVW9VmjLvp1_iZ4PCqzfJcHyiwAQcCuupD.json  # Test data
@@ -63,6 +64,9 @@ cd java && mvn install && mvn exec:java -Dexec.mainClass="com.cookiecloud.decryp
 
 # Java (Simple - no dependencies)
 cd java-simple && javac DecryptSimple.java && java DecryptSimple
+
+# C# (.NET 10)
+cd dotnet && dotnet run
 ```
 
 ## 📋 Language Implementations
@@ -146,6 +150,19 @@ cd java-simple && javac DecryptSimple.java && java DecryptSimple
 - Laravel/Symfony integration examples
 - WordPress plugin integration
 
+### 7. C# (.NET 10) ✅
+
+**Directory**: [`dotnet/`](dotnet/README.md)
+
+**Requirements**: .NET 10 SDK
+
+**Dependencies**: None (standard library only)
+
+**Features**:
+- Console application using the shared test data
+- Strongly typed cookies, local storage and update time
+- Source-generated JSON deserialization
+
 ## 🔧 Integration Examples
 
 ### API Endpoints
@@ -226,6 +243,11 @@ String json = DecryptMain.decrypt(uuid, encrypted, password);
 // PHP
 use CookieCloud\Decrypt\Decrypt;
 $data = Decrypt::decrypt($uuid, $encrypted, $password);
+```
+
+```csharp
+// C# (.NET 10)
+CookieCloudData data = CookieCloud.Decrypt(uuid, encrypted, password);
 ```
 
 ## ⚡ Performance Comparison

@@ -205,6 +205,9 @@ else
 fi
 echo ""
 
+# Test 7: C# (.NET 10)
+run_test "C# (.NET 10)" "dotnet" "dotnet run" "command -v dotnet"
+
 # Summary
 echo "📊 Test Summary"
 echo "==============="
@@ -243,6 +246,7 @@ else
     echo "   - PHP:         cd php && php decrypt.php"
     echo "   - Java (Maven): cd java && mvn install && mvn exec:java -Dexec.mainClass=\"com.cookiecloud.decrypt.DecryptMain\""
     echo "   - Java Simple: cd java-simple && javac DecryptSimple.java && java DecryptSimple"
+    echo "   - C# (.NET 10): cd dotnet && dotnet run"
 fi
 
 echo ""
