@@ -157,56 +157,65 @@ app.listen(port, () => {
     logger.info(`Server start on http://localhost:${port}${api_root}`);
 });
 
+const crypto = require('crypto');
+
+// 与 CryptoJS 兼容的 key 派生：MD5(uuid-password) 的前 16 位十六进制字符
+function cookie_passphrase( uuid, password )
+{
+    return crypto.createHash('md5').update(uuid+'-'+password).digest('hex').substring(0,16);
+}
+
+// OpenSSL EVP_BytesToKey (MD5, 1 轮)，与 CryptoJS.AES 传入字符串口令时的行为一致
+function evp_bytes_to_key( passphrase, salt )
+{
+    const pass = Buffer.from(passphrase, 'utf8');
+    let derived = Buffer.alloc(0);
+    let block = Buffer.alloc(0);
+    while (derived.length < 48) {
+        block = crypto.createHash('md5').update(Buffer.concat([block, pass, salt])).digest();
+        derived = Buffer.concat([derived, block]);
+    }
+    return { key: derived.subarray(0, 32), iv: derived.subarray(32, 48) };
+}
+
 function cookie_decrypt( uuid, encrypted, password, crypto_type = 'legacy' )
 {
-    const CryptoJS = require('crypto-js');
-    
+    const the_key = cookie_passphrase(uuid, password);
+
     if (crypto_type === 'aes-128-cbc-fixed') {
-        // 新的标准 AES-128-CBC 算法，使用固定 IV
-        const hash = CryptoJS.MD5(uuid+'-'+password).toString();
-        const the_key = hash.substring(0,16);
-        const fixedIv = CryptoJS.enc.Hex.parse('00000000000000000000000000000000'); // 16字节的0
-        const options = {
-            iv: fixedIv,
-            mode: CryptoJS.mode.CBC,
-            padding: CryptoJS.pad.Pkcs7
-        };
-        // 直接解密原始加密数据
-        const decrypted = CryptoJS.AES.decrypt(encrypted, CryptoJS.enc.Utf8.parse(the_key), options).toString(CryptoJS.enc.Utf8);
-        const parsed = JSON.parse(decrypted);
-        return parsed;
+        // 新的标准 AES-128-CBC 算法，使用固定 IV（16字节的0）
+        const decipher = crypto.createDecipheriv('aes-128-cbc', Buffer.from(the_key, 'utf8'), Buffer.alloc(16));
+        const decrypted = Buffer.concat([decipher.update(Buffer.from(encrypted, 'base64')), decipher.final()]).toString('utf8');
+        return JSON.parse(decrypted);
     } else {
-        // 原有的 legacy 算法
-        const the_key = CryptoJS.MD5(uuid+'-'+password).toString().substring(0,16);
-        const decrypted = CryptoJS.AES.decrypt(encrypted, the_key).toString(CryptoJS.enc.Utf8);
-        const parsed = JSON.parse(decrypted);
-        return parsed;
+        // 原有的 legacy 算法：OpenSSL 格式 "Salted__" + 8 字节 salt + 密文，AES-256-CBC
+        const raw = Buffer.from(encrypted, 'base64');
+        if (raw.length < 16 || raw.subarray(0, 8).toString('latin1') !== 'Salted__') {
+            throw new Error('Invalid legacy ciphertext');
+        }
+        const { key, iv } = evp_bytes_to_key(the_key, raw.subarray(8, 16));
+        const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
+        const decrypted = Buffer.concat([decipher.update(raw.subarray(16)), decipher.final()]).toString('utf8');
+        return JSON.parse(decrypted);
     }
 }
 
 function cookie_encrypt( uuid, data, password, crypto_type = 'legacy' )
 {
-    const CryptoJS = require('crypto-js');
-    const data_to_encrypt = JSON.stringify(data);
-    
+    const data_to_encrypt = Buffer.from(JSON.stringify(data), 'utf8');
+    const the_key = cookie_passphrase(uuid, password);
+
     if (crypto_type === 'aes-128-cbc-fixed') {
-        // 新的标准 AES-128-CBC 算法，使用固定 IV
-        const hash = CryptoJS.MD5(uuid+'-'+password).toString();
-        const the_key = hash.substring(0,16);
-        const fixedIv = CryptoJS.enc.Hex.parse('00000000000000000000000000000000'); // 16字节的0
-        const options = {
-            iv: fixedIv,
-            mode: CryptoJS.mode.CBC,
-            padding: CryptoJS.pad.Pkcs7
-        };
-        // 使用原始加密数据，不包含 CryptoJS 格式包装
-        const encrypted = CryptoJS.AES.encrypt(data_to_encrypt, CryptoJS.enc.Utf8.parse(the_key), options);
-        return encrypted.ciphertext.toString(CryptoJS.enc.Base64);
+        // 新的标准 AES-128-CBC 算法，使用固定 IV，输出不含 OpenSSL 格式包装的 Base64 密文
+        const cipher = crypto.createCipheriv('aes-128-cbc', Buffer.from(the_key, 'utf8'), Buffer.alloc(16));
+        return Buffer.concat([cipher.update(data_to_encrypt), cipher.final()]).toString('base64');
     } else {
-        // 原有的 legacy 算法
-        const the_key = CryptoJS.MD5(uuid+'-'+password).toString().substring(0,16);
-        const encrypted = CryptoJS.AES.encrypt(data_to_encrypt, the_key).toString();
-        return encrypted;
+        // 原有的 legacy 算法，输出与 CryptoJS.AES.encrypt(data, passphrase).toString() 相同的格式
+        const salt = crypto.randomBytes(8);
+        const { key, iv } = evp_bytes_to_key(the_key, salt);
+        const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
+        return Buffer.concat([Buffer.from('Salted__', 'latin1'), salt, cipher.update(data_to_encrypt), cipher.final()]).toString('base64');
     }
 }
+
   
