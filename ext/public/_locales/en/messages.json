@@ -78,6 +78,9 @@
     "syncLocalStorageOrNot": {
         "message": "Sync Local Storage?"
     },
+    "syncUserAgentOrNot": {
+        "message": "Sync User-Agent?"
+    },
     "yes": {
         "message": "Yes"
     },

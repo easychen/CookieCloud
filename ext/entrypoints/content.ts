@@ -43,6 +43,13 @@ export default defineContentScript({
         if (Object.keys(result).length > 0) {
           await save_data("LS-" + host, result);
         }
+        // Store the User-Agent that goes with this host's cookies
+        if (config?.with_ua !== 0) {
+          const ua = navigator.userAgent;
+          if (ua && (await load_data("UA-" + host)) !== ua) {
+            await save_data("UA-" + host, ua);
+          }
+        }
       }
     });
   },
