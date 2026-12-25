@@ -21,6 +21,7 @@ interface ConfigData {
   type: string;
   keep_live: string;
   with_storage: number;
+  with_ua: number;
   blacklist: string;
   headers: string;
   expire_minutes: number;
@@ -37,6 +38,7 @@ const CookieCloudPopup: React.FC = () => {
     type: "up",
     keep_live: "",
     with_storage: 1,
+    with_ua: 1,
     blacklist: "google.com",
     headers: "",
     expire_minutes: 60 * 24 * 365,
@@ -52,6 +54,9 @@ const CookieCloudPopup: React.FC = () => {
           // 否则 with_storage === 1 之类的严格比较会让控件显示成未选中。
           if (savedData.with_storage !== undefined) {
             savedData.with_storage = Number(savedData.with_storage);
+          }
+          if (savedData.with_ua !== undefined) {
+            savedData.with_ua = Number(savedData.with_ua);
           }
           if (savedData.interval !== undefined) {
             savedData.interval = Number(savedData.interval);
@@ -359,6 +364,37 @@ const CookieCloudPopup: React.FC = () => {
                           value="0"
                           checked={data.with_storage === 0}
                           onChange={(e) => handleInputChange('with_storage', parseInt(e.target.value))}
+                          className="mr-2"
+                        />
+                        {browser.i18n.getMessage('no') || '否'}
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Sync User-Agent */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-600 mb-2">
+                      {browser.i18n.getMessage('syncUserAgentOrNot') || '是否同步User-Agent'}
+                    </label>
+                    <div className="flex items-center space-x-4">
+                      <label className="flex items-center">
+                        <input
+                          type="radio"
+                          name="with_ua"
+                          value="1"
+                          checked={data.with_ua === 1}
+                          onChange={(e) => handleInputChange('with_ua', parseInt(e.target.value))}
+                          className="mr-2"
+                        />
+                        {browser.i18n.getMessage('yes') || '是'}
+                      </label>
+                      <label className="flex items-center">
+                        <input
+                          type="radio"
+                          name="with_ua"
+                          value="0"
+                          checked={data.with_ua === 0}
+                          onChange={(e) => handleInputChange('with_ua', parseInt(e.target.value))}
                           className="mr-2"
                         />
                         {browser.i18n.getMessage('no') || '否'}

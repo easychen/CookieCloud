@@ -9,6 +9,10 @@ interface LocalStorageData {
   [key: string]: any;
 }
 
+interface UAData {
+  [host: string]: string;
+}
+
 interface UploadPayload {
   uuid: string;
   password: string;
@@ -16,6 +20,7 @@ interface UploadPayload {
   domains?: string;
   blacklist?: string;
   with_storage?: number;
+  with_ua?: number;
   headers?: string;
   no_cache?: number;
   expire_minutes?: number;
@@ -150,6 +155,8 @@ export async function upload_cookie(payload: UploadPayload): Promise<any> {
   const cookies = await get_cookie_by_domains(domains, blacklist);
   const with_storage = payload['with_storage'] || 0;
   const local_storages = with_storage ? await get_local_storage_by_domains(domains) : {};
+  const with_ua = payload['with_ua'] || 0;
+  const ua_data = with_ua ? await get_ua_by_domains(domains) : {};
 
   let headers: any = { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' }
   // Add authentication header
@@ -172,7 +179,7 @@ export async function upload_cookie(payload: UploadPayload): Promise<any> {
     return false;
   }
   // Encrypt cookie with AES
-  const data_to_encrypt = JSON.stringify({ "cookie_data": cookies, "local_storage_data": local_storages, "update_time": new Date() });
+  const data_to_encrypt = JSON.stringify({ "cookie_data": cookies, "local_storage_data": local_storages, "ua_data": ua_data, "update_time": new Date() });
   const crypto_type = payload.crypto_type || 'legacy';
   const encrypted = cookie_encrypt(payload.uuid, data_to_encrypt, payload.password, crypto_type);
   const endpoint = payload.endpoint.trim().replace(/\/+$/, '') + '/update';
@@ -352,6 +359,25 @@ export async function get_local_storage_by_domains(domains: string[] = []): Prom
     }
   }
   return ret_storage;
+}
+
+export async function get_ua_by_domains(domains: string[] = []): Promise<UAData> {
+  let ret_ua: UAData = {};
+  const ua_list: UAData = await browser_load_all('UA-');
+  if (Array.isArray(domains) && domains.length > 0) {
+    for (const domain of domains) {
+      for (const host in ua_list) {
+        if (host.indexOf(domain) >= 0) {
+          ret_ua[host] = ua_list[host];
+        }
+      }
+    }
+  } else {
+    for (const host in ua_list) {
+      ret_ua[host] = ua_list[host];
+    }
+  }
+  return ret_ua;
 }
 
 async function get_cookie_by_domains(domains: string[] = [], blacklist: string[] = []): Promise<CookieData> {
